@@ -1,0 +1,42 @@
+#!/bin/bash
+# Verificações de segurança antes de confirmar o commit
+
+HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=../lib/common.sh
+[ -f "$HOOK_DIR/../lib/common.sh" ] && . "$HOOK_DIR/../lib/common.sh"
+
+_error() { echo "[git-hook] ERRO: $*" >&2; }
+_warn()  { echo "[git-hook] AVISO: $*" >&2; }
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+FAILED=false
+
+# Bloqueia arquivos muito grandes
+MAX_KB="${MAX_FILE_SIZE_KB:-500}"
+while IFS= read -r file; do
+    [ -z "$file" ] && continue
+    size_kb=$(du -k "$file" 2>/dev/null | cut -f1)
+    if [ "${size_kb:-0}" -gt "$MAX_KB" ]; then
+        _error "Arquivo muito grande: $file (${size_kb}KB > ${MAX_KB}KB)"
+        FAILED=true
+    fi
+done <<< "$STAGED_FILES"
+
+# Escaneia por padrões de segredos em arquivos staged
+SECRET_PATTERNS='(AWS_SECRET|private_key|BEGIN (RSA|EC|DSA|OPENSSH) PRIVATE|password\s*=\s*["\x27][^"\x27]{4})'
+while IFS= read -r file; do
+    [ -z "$file" ] && continue
+    if git show ":$file" 2>/dev/null | grep -qiP "$SECRET_PATTERNS"; then
+        _error "Possível segredo detectado em: $file"
+        FAILED=true
+    fi
+done <<< "$STAGED_FILES"
+
+# Avisa sobre TODO/FIXME no diff staged (não bloqueia)
+TODO_COUNT=$(git diff --cached | grep -cE "^\+.*(TODO|FIXME)" || true)
+if [ "$TODO_COUNT" -gt 0 ]; then
+    _warn "$TODO_COUNT linha(s) com TODO/FIXME encontrada(s) no diff."
+fi
+
+$FAILED && exit 1
+exit 0

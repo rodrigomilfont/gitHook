@@ -1,0 +1,27 @@
+#!/bin/bash
+# Prepend o nome do branch à mensagem de commit quando ela está vazia
+
+# Carrega utilitários compartilhados (tolerante a falha para uso standalone)
+HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=../lib/common.sh
+[ -f "$HOOK_DIR/../lib/common.sh" ] && . "$HOOK_DIR/../lib/common.sh"
+
+# Configuração de branches a serem ignorados
+if [ -z "$BRANCHES_TO_SKIP" ]; then
+    BRANCHES_TO_SKIP=(master main)
+fi
+
+BRANCHNAME=$(git symbolic-ref -q HEAD | sed 's|refs/heads/||')
+
+# Verifica se o branch está na lista de branches a serem ignorados
+if type is_branch_excluded &>/dev/null; then
+    is_branch_excluded "$BRANCHNAME" "${BRANCHES_TO_SKIP[@]}" && exit 0
+else
+    printf "%s\n" "${BRANCHES_TO_SKIP[@]}" | grep -q "^${BRANCHNAME}$" && exit 0
+fi
+
+# Adiciona o nome do branch à primeira linha se a mensagem estiver vazia
+firstLine=$(head -n1 "$1")
+if [ -z "$firstLine" ]; then
+    sed -i "1s/^/($BRANCHNAME) :/" "$1"
+fi

@@ -1,0 +1,44 @@
+#!/bin/bash
+# Valida o formato e conteúdo da mensagem de commit
+
+HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=../lib/common.sh
+[ -f "$HOOK_DIR/../lib/common.sh" ] && . "$HOOK_DIR/../lib/common.sh"
+
+_error() { echo "[git-hook] ERRO: $*" >&2; }
+
+COMMIT_MSG=$(head -n1 "$1")
+
+# Rejeita mensagem vazia
+if [ -z "$(echo "$COMMIT_MSG" | tr -d '[:space:]')" ]; then
+    _error "A mensagem de commit está vazia."
+    exit 1
+fi
+
+# Rejeita mensagens muito curtas
+MIN_LENGTH="${COMMIT_MSG_MIN_LENGTH:-10}"
+if [ "${#COMMIT_MSG}" -lt "$MIN_LENGTH" ]; then
+    _error "Mensagem muito curta (${#COMMIT_MSG} chars). Mínimo: $MIN_LENGTH."
+    exit 1
+fi
+
+# Bloqueia WIP/fixup!/squash! em branches protegidos
+if [ -z "$BRANCHES_TO_PROTECT" ]; then
+    BRANCHES_TO_PROTECT=(master main)
+fi
+
+BRANCHNAME=$(git symbolic-ref -q HEAD | sed 's|refs/heads/||')
+BRANCH_IS_PROTECTED=false
+
+if type is_branch_excluded &>/dev/null; then
+    is_branch_excluded "$BRANCHNAME" "${BRANCHES_TO_PROTECT[@]}" && BRANCH_IS_PROTECTED=true
+else
+    printf "%s\n" "${BRANCHES_TO_PROTECT[@]}" | grep -q "^${BRANCHNAME}$" && BRANCH_IS_PROTECTED=true
+fi
+
+if $BRANCH_IS_PROTECTED && echo "$COMMIT_MSG" | grep -qiE "^(WIP|fixup!|squash!)"; then
+    _error "Commits WIP/fixup não são permitidos em '$BRANCHNAME'."
+    exit 1
+fi
+
+exit 0
