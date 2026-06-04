@@ -11,7 +11,7 @@ if [ -z "$BRANCHES_TO_SKIP" ]; then
     BRANCHES_TO_SKIP=(master main)
 fi
 
-BRANCHNAME=$(git symbolic-ref -q HEAD | sed 's|refs/heads/||')
+BRANCHNAME=$(current_branch)
 
 # Verifica se o branch está na lista de branches a serem ignorados
 if type is_branch_excluded &>/dev/null; then
@@ -23,5 +23,7 @@ fi
 # Adiciona o nome do branch à primeira linha se a mensagem estiver vazia
 firstLine=$(head -n1 "$1")
 if [ -z "$firstLine" ]; then
-    sed -i "1s/^/($BRANCHNAME) :/" "$1"
+    sed -i "1s|^|($BRANCHNAME) :|" "$1"
 fi
+
+exit 0
