@@ -8,6 +8,17 @@ HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
 FAILED=false
 
+# Bloqueia arquivos sensíveis (.env, chaves privadas)
+while IFS= read -r file; do
+    [ -z "$file" ] && continue
+    case "$file" in
+        .env|.env.*|*.pem|*.key|*.p12|*.pfx)
+            log_error "Arquivo sensível staged: $file — não commite segredos."
+            FAILED=true
+            ;;
+    esac
+done <<< "$STAGED_FILES"
+
 # Bloqueia arquivos muito grandes
 MAX_KB="${MAX_FILE_SIZE_KB:-500}"
 while IFS= read -r file; do
