@@ -5,18 +5,16 @@ HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../lib/common.sh
 [ -f "$HOOK_DIR/../lib/common.sh" ] && . "$HOOK_DIR/../lib/common.sh"
 
-_warn() { echo "[git-hook] AVISO: $*"; }
-
 changed_files=$(git diff-tree -r --name-only --no-commit-id ORIG_HEAD HEAD 2>/dev/null)
 
 # Dependências Node.js
 if echo "$changed_files" | grep -qE "^(package\.json|package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$"; then
-    _warn "Dependências Node.js foram alteradas. Execute: npm install"
+    log_warn "Dependências Node.js foram alteradas. Execute: npm install"
 fi
 
 # Dependências Python
 if echo "$changed_files" | grep -qE "^(requirements.*\.txt|Pipfile\.lock|pyproject\.toml)$"; then
-    _warn "Dependências Python foram alteradas. Execute: pip install -r requirements.txt"
+    log_warn "Dependências Python foram alteradas. Execute: pip install -r requirements.txt"
 fi
 
 exit 0

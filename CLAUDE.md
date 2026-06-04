@@ -41,10 +41,9 @@ All hooks are configured via environment variables set in the shell or in `.env`
 | Variable | Default | Used by |
 |----------|---------|---------|
 | `BRANCHES_TO_SKIP` | `(master main)` | `prepare-commit-msg` |
-| `BRANCHES_TO_PROTECT` | `(master main)` | `commit-msg`, `pre-push` |
+| `PROTECTED_BRANCHES` | `(master main)` | `commit-msg`, `pre-push` |
 | `COMMIT_MSG_MIN_LENGTH` | `10` | `commit-msg` |
 | `MAX_FILE_SIZE_KB` | `500` | `pre-commit` |
-| `PROTECTED_BRANCHES` | `(master main)` | `pre-push` |
 
 ## Testing hooks manually
 

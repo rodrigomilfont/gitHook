@@ -5,8 +5,6 @@ HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=../lib/common.sh
 [ -f "$HOOK_DIR/../lib/common.sh" ] && . "$HOOK_DIR/../lib/common.sh"
 
-_error() { echo "[git-hook] ERRO: $*" >&2; }
-
 if [ -z "$PROTECTED_BRANCHES" ]; then
     PROTECTED_BRANCHES=(master main)
 fi
@@ -21,7 +19,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         printf "%s\n" "${PROTECTED_BRANCHES[@]}" | grep -q "^${REMOTE_BRANCH}$" || continue
     fi
 
-    _error "Push direto para '$REMOTE_BRANCH' não é permitido."
+    log_error "Push direto para '$REMOTE_BRANCH' não é permitido."
     echo "  Use um Pull Request ou passe --no-verify para forçar." >&2
     exit 1
 done
